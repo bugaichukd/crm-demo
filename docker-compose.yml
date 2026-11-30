@@ -1,0 +1,89 @@
+name: fxcrm
+
+# Локальна розробка на Mac. На сервері замовника — нативний запуск без Docker.
+# Redis і MinIO прибрані: вікно читається з БД, чеки лежать у файловій системі.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - log_min_duration_statement=500
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      STORAGE_DIR: /app/data/storage
+    volumes:
+      - ./packages:/app/packages
+      - ./services:/app/services
+      - ./migrations:/app/migrations
+      - ./data:/app/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: uvicorn services.api.main:app --host 0.0.0.0 --port 8000 --reload
+
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      STORAGE_DIR: /app/data/storage
+    volumes:
+      - ./packages:/app/packages
+      - ./services:/app/services
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: python -m services.bot.main
+
+  # Бот рахунків. Окремий процес, та сама база й той самий образ.
+  #
+  # Порожній INVOICE_BOT_TOKEN зупиняє його одразу з поясненням у лог —
+  # це нормальний стан, поки поділ не ввімкнено, і restart тут саме
+  # «unless-stopped», щоб він не крутився в нескінченному рестарті.
+  invoicebot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      STORAGE_DIR: /app/data/storage
+    volumes:
+      - ./packages:/app/packages
+      - ./services:/app/services
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: python -m services.invoicebot.main
+
+volumes:
+  pgdata:

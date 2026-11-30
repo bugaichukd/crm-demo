@@ -1,0 +1,35 @@
+.env
+.env.local
+*.pyc
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+.DS_Store
+.idea/
+.vscode/
+data/
+/models/
+logs/
+*.log
+backups/
+*.sql.gz
+*.tar.gz
+maker/
+greeter-bot/
+
+# Токен Google і середовище для входу. Токен це доступ до чужого Drive
+# від імені живої людини, тобто така сама таємниця, як пароль.
+.venv-google/
+data/google_oauth_token.json
+# Виключення саме з «secrets/*», а не з «secrets/»: ігнорування самої
+# теки заважає git у неї зазирнути, і виняток для прикладу не спрацював
+# би взагалі.
+secrets/*
+!secrets/companies.example.yml
+

@@ -1,0 +1,57 @@
+[project]
+name = "fxcrm"
+version = "0.1.0"
+description = "Self-hosted CRM з AI-агентом і Telegram-ботом для валютно-обмінного бізнесу"
+requires-python = ">=3.12"
+
+dependencies = [
+    # web
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.17",
+    # налаштування та валідація
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    # база
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    # телеграм
+    "aiogram>=3.15",
+    # утиліти
+    "structlog>=24.4",
+    "httpx>=0.28",
+    "argon2-cffi>=23.1",
+    # Інвойси. Сторінка малюється за координатами, знятими зі справжніх
+    # рахунків замовника: ні шаблона, ні LibreOffice, ні Google.
+    "reportlab>=4.2,<6",
+    "pillow>=10.4",
+    # Дзеркало журналу рахунків у Google Таблиці. Тільки Sheets: Drive
+    # нам не потрібен, і саме він колись усе й ламав.
+    "google-api-python-client>=2.140,<3",
+    "google-auth>=2.34,<3",
+    # Довідник компаній для інвойсів. Звичайний YAML на сервері: його
+    # редагує людина в nano, тому формат має прощати відступи й лапки.
+    "pyyaml>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[tool.setuptools.packages.find]
+where = ["packages"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
